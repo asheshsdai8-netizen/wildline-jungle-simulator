@@ -47,13 +47,14 @@ const roadmat=mat(0x574332,.97);const road=new THREE.Mesh(rg,new THREE.MeshStand
 const edgeMat=mat(0x80674a);for(let side of [-1,1]){let line=[];for(let i=0;i<=steps;i+=2){let p=track.getPointAt(i/steps),d=track.getTangentAt(i/steps),n=new THREE.Vector3(-d.z,0,d.x).normalize(),x=p.x+n.x*(half+.18)*side,z=p.z+n.z*(half+.18)*side;line.push(new THREE.Vector3(x,ground(x,z)+.25,z))}let tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),500,.13,7,false),edgeMat);scene.add(tube)}
 // Trackside logs and timber bridge details.
 for(let i=0;i<190;i++){let t=i/190,p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize();for(let side of [-1,1])if(i%3!==1){let x=p.x+n.x*(half+.55)*side,z=p.z+n.z*(half+.55)*side,o=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,.86,8),bark);o.position.set(x,ground(x,z)+.24,z);o.rotation.z=Math.PI/2;o.rotation.y=Math.atan2(d.x,d.z);o.castShadow=true;scene.add(o)}}
-function tree(x,z,s=1){let g=new THREE.Group();g.position.set(x,ground(x,z),z);let h=(5+Math.random()*5)*s,tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,1,9,3),bark);tr.scale.set(s,h,s);tr.position.y=h*.48;tr.castShadow=true;g.add(tr);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,r=new THREE.Mesh(new THREE.ConeGeometry(.22*s,h*.22,5),bark);r.position.set(Math.cos(a)*.4*s,.18*s,Math.sin(a)*.4*s);r.rotation.z=-Math.cos(a)*.55;r.rotation.x=Math.sin(a)*.55;g.add(r)}for(let k=0;k<8;k++){let a=k*2.4,r=(1.1+Math.random()*.8)*s,c=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),leaf[Math.floor(Math.random()*leaf.length)]);c.scale.set(r*1.25,(1.1+Math.random()*.8)*s,r);c.position.set(Math.cos(a)*r*.48,h+(Math.random()-.2)*1.5*s,Math.sin(a)*r*.48);c.castShadow=true;g.add(c)}scene.add(g)}
+const collisionObstacles=[];
+function tree(x,z,s=1){collisionObstacles.push({x,z,r:.48*s});let g=new THREE.Group();g.position.set(x,ground(x,z),z);let h=(5+Math.random()*5)*s,tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,1,9,3),bark);tr.scale.set(s,h,s);tr.position.y=h*.48;tr.castShadow=true;g.add(tr);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,r=new THREE.Mesh(new THREE.ConeGeometry(.22*s,h*.22,5),bark);r.position.set(Math.cos(a)*.4*s,.18*s,Math.sin(a)*.4*s);r.rotation.z=-Math.cos(a)*.55;r.rotation.x=Math.sin(a)*.55;g.add(r)}for(let k=0;k<8;k++){let a=k*2.4,r=(1.1+Math.random()*.8)*s,c=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),leaf[Math.floor(Math.random()*leaf.length)]);c.scale.set(r*1.25,(1.1+Math.random()*.8)*s,r);c.position.set(Math.cos(a)*r*.48,h+(Math.random()-.2)*1.5*s,Math.sin(a)*r*.48);c.castShadow=true;g.add(c)}scene.add(g)}
 for(let i=0;i<620;i++){let x=(Math.random()-.5)*218,z=(Math.random()-.5)*218,near=1e3;for(let j=0;j<50;j++){let p=track.getPointAt(j/50);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>8.5)tree(x,z,.7+Math.random()*.9)}
 function palm(x,z,s){let g=new THREE.Group();g.position.set(x,ground(x,z),z);let stem=new THREE.Mesh(new THREE.CylinderGeometry(.11*s,.2*s,5.6*s,9),bark);stem.position.y=2.8*s;stem.rotation.z=-.08;g.add(stem);for(let i=0;i<9;i++){let a=i*Math.PI*2/9,f=new THREE.Group();f.position.set(0,5.35*s,0);f.rotation.y=a;let axis=new THREE.Mesh(new THREE.CylinderGeometry(.025*s,.04*s,3.6*s,5),leaf[2]);axis.rotation.x=Math.PI/2;axis.position.z=1.5*s;f.add(axis);for(let j=0;j<12;j++)for(let side of [-1,1]){let t=j/12,l=(.72*(1-t)+.18)*s,o=new THREE.Mesh(new THREE.ConeGeometry(.065*s,l,4),leaf[2]);o.position.set(side*l*.42,Math.sin(t*Math.PI)*.3*s,1.1*s+t*2.3*s);o.rotation.z=side*-.8;f.add(o)}g.add(f)}scene.add(g)}
 for(let i=0;i<80;i++){let x=(Math.random()-.5)*190,z=(Math.random()-.5)*190,near=1e3;for(let j=0;j<30;j++){let p=track.getPointAt(j/30);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>11)palm(x,z,.65+Math.random()*.55)}
 function plant(x,z,s){let g=new THREE.Group();g.position.set(x,ground(x,z),z);for(let i=0;i<7;i++){let a=i*2.4,l=(.6+Math.random()*.6)*s,o=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),leaf[i%5]);o.scale.set(.16*s,.045*s,l);o.position.set(Math.cos(a)*l*.6,.22*s,Math.sin(a)*l*.6);o.rotation.y=-a;g.add(o)}scene.add(g)}
 for(let i=0;i<2200;i++){let x=(Math.random()-.5)*220,z=(Math.random()-.5)*220,near=1e3;for(let j=0;j<35;j++){let p=track.getPointAt(j/35);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>4.5)plant(x,z,.55+Math.random()*1.2)}
-for(let i=0;i<300;i++){let t=Math.random(),p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize(),o=(Math.random()>.5?1:-1)*(4.5+Math.random()*8),x=p.x+n.x*o,z=p.z+n.z*o,r=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.2,1),rockmat[i%3]);r.position.set(x,ground(x,z)+.1,z);r.scale.set(1+Math.random(),.5+Math.random()*.8,1+Math.random());r.rotation.set(Math.random(),Math.random()*3,Math.random()*.3);r.castShadow=true;r.receiveShadow=true;scene.add(r)}
+for(let i=0;i<300;i++){let t=Math.random(),p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize(),o=(Math.random()>.5?1:-1)*(4.5+Math.random()*8),x=p.x+n.x*o,z=p.z+n.z*o,r=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.2,1),rockmat[i%3]);r.position.set(x,ground(x,z)+.1,z);r.scale.set(1+Math.random(),.5+Math.random()*.8,1+Math.random());collisionObstacles.push({x,z,r:.72*Math.max(r.scale.x,r.scale.z)});r.rotation.set(Math.random(),Math.random()*3,Math.random()*.3);r.castShadow=true;r.receiveShadow=true;scene.add(r)}
 // Creek and two rustic bridges.
 const creekPts=[[-98,24],[-70,16],[-53,3],[-29,-2],[-10,6],[7,19],[29,15],[49,5],[74,-8],[98,-13]].map(([x,z])=>new THREE.Vector3(x,ground(x,z)+.02,z));
 let creek=new THREE.CatmullRomCurve3(creekPts);let water=new THREE.Mesh(new THREE.TubeGeometry(creek,210,1.05,12,false),new THREE.MeshPhysicalMaterial({color:0x478e86,roughness:.16,metalness:.1,transparent:true,opacity:.8,clearcoat:1}));water.position.y=.02;scene.add(water);
@@ -96,7 +97,7 @@ for(let x of [-.57,.57])for(let z of [-.68,.68]){
  for(let n=0;n<10;n++){let a=n*Math.PI*2/10,sp=box(wheel,.028,.15,.035,black,0,Math.cos(a)*.095,Math.sin(a)*.095);sp.rotation.x=a}
  // Chunky all-terrain tread blocks around the tire circumference.
  for(let n=0;n<24;n++){let a=n*Math.PI*2/24;let tread=box(wheel,.235,.065,.075,rubberTread,0,Math.cos(a)*.285,Math.sin(a)*.285);tread.rotation.x=a}
- wheelUnits.push({steerPivot,wheel,front:z>0,x,z});
+ wheelUnits.push({steerPivot,wheel,front:z>0,x,z,baseY:.27});
  // visible suspension spring and shock absorber
  let shock=cyl(car,.035,.035,.42,chrome,x*.72,.37,z*.8,10);shock.rotation.z=x>0?-.28:.28;
 }
@@ -137,14 +138,20 @@ function updateCar(dt){
  if(hand&&Math.abs(speed)>2)sideSpeed+=steer*speed*.16*dt;
  const vx=fx*speed+rx*sideSpeed,vz=fz*speed+rz*sideSpeed;
  car.position.x+=vx*dt;car.position.z+=vz*dt;
+ // Push the RC truck away from tree trunks and boulders, damping hard impacts.
+ for(const o of collisionObstacles){let dx=car.position.x-o.x,dz=car.position.z-o.z,dist=Math.hypot(dx,dz),minDist=o.r+.72;if(dist<minDist&&dist>.0001){let nx=dx/dist,nz=dz/dist,overlap=minDist-dist;car.position.x+=nx*overlap;car.position.z+=nz*overlap;let vn=vx*nx+vz*nz;if(vn<0){speed*=.48;sideSpeed*=.35;}}}
  car.position.x=clamp(car.position.x,-108,108);car.position.z=clamp(car.position.z,-108,108);
  const gy=ground(car.position.x,car.position.z);
  const rough=Math.sin((car.position.x+car.position.z)*2.4)*.018*Math.min(1,Math.abs(speed)/5);
  car.position.y+=(gy+.32+rough-car.position.y)*Math.min(1,dt*12);
  car.rotation.y=yaw;
- chassis.rotation.z=THREE.MathUtils.damp(chassis.rotation.z,-steer*.12*steerAuthority,5,dt);
- chassis.rotation.x=THREE.MathUtils.damp(chassis.rotation.x,clamp(-speed*.006,-.12,.12),4,dt);
- wheelUnits.forEach(({steerPivot,wheel,front})=>{wheel.rotation.x-=speed*dt/.29;steerPivot.rotation.y=front?steer*.48:0});
+ // Independent corner-height samples compress each wheel over uneven ground.
+ let cornerHeights=[];
+ wheelUnits.forEach(({steerPivot,wheel,front,x,z})=>{wheel.rotation.x-=speed*dt/.29;steerPivot.rotation.y=front?steer*.48:0;let wx=car.position.x+Math.cos(yaw)*x+Math.sin(yaw)*z,wz=car.position.z-Math.sin(yaw)*x+Math.cos(yaw)*z,wh=ground(wx,wz),compression=clamp((wh-gy)*.72,-.13,.16);wheel.position.y=-compression;cornerHeights.push({x,z,h:wh})});
+ const leftH=(cornerHeights[0].h+cornerHeights[2].h)*.5,rightH=(cornerHeights[1].h+cornerHeights[3].h)*.5,frontH=(cornerHeights[2].h+cornerHeights[3].h)*.5,rearH=(cornerHeights[0].h+cornerHeights[1].h)*.5;
+ const terrainRoll=clamp((leftH-rightH)*.42,-.16,.16),terrainPitch=clamp((rearH-frontH)*.34,-.13,.13);
+ chassis.rotation.z=THREE.MathUtils.damp(chassis.rotation.z,-steer*.12*steerAuthority+terrainRoll,6,dt);
+ chassis.rotation.x=THREE.MathUtils.damp(chassis.rotation.x,clamp(-speed*.006+terrainPitch,-.2,.2),5,dt);
  if(offroad&&Math.abs(speed)>5){dustClock+=dt;if(dustClock>.045){emitDust();dustClock=0}}
  for(let i=0;i<dustCount;i++){if(dustLife[i]>0){dustLife[i]-=dt*1.3;dustPositions[i*3+1]+=.35*dt;dustPositions[i*3]+=(-Math.sin(yaw))*dt*.8;dustPositions[i*3+2]+=(-Math.cos(yaw))*dt*.8}}
  dustGeo.attributes.position.needsUpdate=true;
