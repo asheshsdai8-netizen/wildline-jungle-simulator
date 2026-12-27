@@ -214,7 +214,13 @@ function drive(dt){
 function syncCar(){
  const p=chassis.position,q=chassis.quaternion;
  car.position.set(p.x,p.y,p.z);car.quaternion.set(q.x,q.y,q.z,q.w);
- for(let i=0;i<4;i++){vehicle.updateWheelTransform(i);const t=vehicle.wheelInfos[i].worldTransform;wheelMeshes[i].position.set(t.position.x-p.x,t.position.y-p.y,t.position.z-p.z);wheelMeshes[i].quaternion.set(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w);}
+ const inv=new THREE.Quaternion(q.x,q.y,q.z,q.w).invert();
+ for(let i=0;i<4;i++){
+  vehicle.updateWheelTransform(i);const t=vehicle.wheelInfos[i].worldTransform;
+  const local=new THREE.Vector3(t.position.x-p.x,t.position.y-p.y,t.position.z-p.z).applyQuaternion(inv);
+  wheelMeshes[i].position.copy(local);
+  wheelMeshes[i].quaternion.copy(inv).multiply(new THREE.Quaternion(t.quaternion.x,t.quaternion.y,t.quaternion.z,t.quaternion.w));
+ }
 }
 function followCamera(dt){
  const p=chassis.position,q=chassis.quaternion;
