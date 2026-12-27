@@ -36,9 +36,10 @@ const M={
  grass:mat(0x527c42,1), grass2:mat(0x78944b,1), dirt:mat(0x806044,1),
  track:mat(0x574330,1), trackEdge:mat(0x9b7950,1), bark:mat(0x59402a,1),
  leaf:mat(0x245337,1), leaf2:mat(0x397448,1), rock:mat(0x777b70,1),
- body:mat(0xd45a20,.3,.28), black:mat(0x171b1b,.65), rubber:mat(0x111313,.96),
- metal:mat(0xb8c1c0,.25,.82), glass:mat(0x172c34,.17,.25,{transparent:true,opacity:.82}),
- white:mat(0xf2ead7,.25,.2), red:mat(0x9c2119,.35,.15),
+ body:mat(0x1267ad,.24,.42), black:mat(0x111719,.62), rubber:mat(0x101212,.98),
+ metal:mat(0xb9c5c9,.2,.86), glass:mat(0x102a38,.12,.32,{transparent:true,opacity:.78}),
+ white:mat(0xf5f0dc,.2,.25), red:mat(0xa51f19,.28,.22),
+ chrome:mat(0xd5e0e2,.16,.9), grille:mat(0x090f12,.5,.25), mud:mat(0x493322,1),
 };
 function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function cylinder(parent,r1,r2,h,material,x,y,z,segments=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;}
@@ -68,9 +69,21 @@ function ribbon(width,y,material){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;scene.add(mesh);
 }
-ribbon(10,.015,M.trackEdge);ribbon(8.5,.035,M.track);
-const centerLine=new THREE.Mesh(new THREE.TubeGeometry(curve,500,.045,6,true),mat(0xc6a46c,.9));
-centerLine.position.y=.075;scene.add(centerLine);
+ribbon(11,.015,M.trackEdge);ribbon(8.8,.035,M.track);
+// Wet wheel ruts and reflective puddles along the muddy jungle route.
+const rutMat=mat(0x34291f,.72,.02);
+for(const offset of [-1.35,1.35]){
+ const pts=[];for(let i=0;i<=420;i++){const p=curve.getPointAt(i/420),tan=curve.getTangentAt(i/420),side=new THREE.Vector3(-tan.z,0,tan.x);p.addScaledVector(side,offset);pts.push(p);}
+ const rutCurve=new THREE.CatmullRomCurve3(pts);
+ const rut=new THREE.Mesh(new THREE.TubeGeometry(rutCurve,420,.23,5,false),rutMat);rut.position.y=.052;scene.add(rut);
+}
+for(let i=0;i<52;i++){
+ const p=curve.getPointAt((i+.35)/52),tan=curve.getTangentAt((i+.35)/52),side=new THREE.Vector3(-tan.z,0,tan.x);p.addScaledVector(side,(Math.random()-.5)*7.1);
+ const puddle=new THREE.Mesh(new THREE.CircleGeometry(.25+Math.random()*.9,20),new THREE.MeshPhysicalMaterial({color:0x293b37,roughness:.12,metalness:.2,clearcoat:1,clearcoatRoughness:.08,transparent:true,opacity:.76}));
+ puddle.rotation.x=-Math.PI/2;puddle.position.set(p.x,.064,p.z);puddle.scale.y=.45;scene.add(puddle);
+}
+const centerLine=new THREE.Mesh(new THREE.TubeGeometry(curve,500,.025,6,true),mat(0x806448,.95));
+centerLine.position.y=.078;scene.add(centerLine);
 
 // Course-side stones, tire barriers, small flags and scenery.
 for(let i=0;i<115;i++){
@@ -112,51 +125,56 @@ for(let i=0;i<95;i++){
  rock.position.set(x,.22,z);rock.scale.y=.6;rock.castShadow=true;scene.add(rock);
 }
 
-// Detailed miniature rally buggy: roll cage, windows, lights, bumpers and chunky tires.
+// Tiny-scale blue off-road Jeep with recognizable Wrangler grille and expedition details.
 const chassis=new CANNON.Body({mass:18,position:new CANNON.Vec3(0,1.25,0),angularDamping:.32,linearDamping:.015,material:tireMat});
-chassis.addShape(new CANNON.Box(new CANNON.Vec3(.43,.19,.72)));
-world.addBody(chassis);
+chassis.addShape(new CANNON.Box(new CANNON.Vec3(.43,.19,.72)));world.addBody(chassis);
 const vehicle=new CANNON.RaycastVehicle({chassisBody:chassis,indexRightAxis:0,indexUpAxis:1,indexForwardAxis:2});
-const wheelOptions={radius:.27,directionLocal:new CANNON.Vec3(0,-1,0),suspensionStiffness:38,suspensionRestLength:.24,frictionSlip:5.2,dampingRelaxation:2.5,dampingCompression:4.8,maxSuspensionForce:9000,rollInfluence:.08,axleLocal:new CANNON.Vec3(-1,0,0),chassisConnectionPointLocal:new CANNON.Vec3(0,0,0),isFrontWheel:false};
-for(const [x,z,front] of [[-.39,.49,true],[.39,.49,true],[-.39,-.49,false],[.39,-.49,false]]){
- vehicle.addWheel({...wheelOptions,chassisConnectionPointLocal:new CANNON.Vec3(x,-.08,z),isFrontWheel:front});
-}
+const wheelOptions={radius:.29,directionLocal:new CANNON.Vec3(0,-1,0),suspensionStiffness:42,suspensionRestLength:.26,frictionSlip:5.6,dampingRelaxation:2.5,dampingCompression:4.8,maxSuspensionForce:9500,rollInfluence:.075,axleLocal:new CANNON.Vec3(-1,0,0),chassisConnectionPointLocal:new CANNON.Vec3(0,0,0),isFrontWheel:false};
+for(const [x,z,front] of [[-.43,.51,true],[.43,.51,true],[-.43,-.51,false],[.43,-.51,false]])vehicle.addWheel({...wheelOptions,chassisConnectionPointLocal:new CANNON.Vec3(x,-.08,z),isFrontWheel:front});
 vehicle.addToWorld(world);
-const car=new THREE.Group();scene.add(car);
-const shell=new THREE.Group();car.add(shell);
-box(shell,.83,.25,1.35,M.body,0,.13,0);
-box(shell,.69,.24,.72,M.body,0,.36,-.18);
-const cabin=box(shell,.62,.37,.64,M.glass,0,.58,-.2);
-box(shell,.68,.07,.69,M.body,0,.79,-.2);
-box(shell,.72,.1,.12,M.black,0,.26,.68);
-box(shell,.9,.12,.12,M.metal,0,.12,.78);
-box(shell,.88,.12,.12,M.metal,0,.12,-.77);
+const car=new THREE.Group();scene.add(car);const shell=new THREE.Group();car.add(shell);
+const blue=mat(0x0874c5,.2,.48),blueDark=mat(0x07518b,.26,.45),trim=mat(0x101719,.72),chrome=M.chrome;
+box(shell,.91,.24,1.48,blue,0,.16,-.015);
+box(shell,.88,.12,.49,blue,0,.29,.47);box(shell,.88,.11,.43,blue,0,.28,-.49);
+box(shell,.77,.44,.72,blueDark,0,.55,-.22);
+box(shell,.73,.31,.035,M.glass,0,.59,.155);box(shell,.72,.31,.035,M.glass,0,.59,-.59);
+box(shell,.08,.34,.035,blue,0,.58,.17);box(shell,.08,.34,.035,blue,0,.58,-.61);
+box(shell,.93,.09,.78,blue,0,.79,-.22);
+for(const x of [-.31,.31]){box(shell,.035,.014,.43,blueDark,x,.353,.45);box(shell,.06,.025,.1,chrome,x,.33,.19);}
+box(shell,.58,.205,.035,chrome,0,.29,.735);box(shell,.535,.17,.025,M.grille,0,.29,.758);
+for(let i=-3;i<=3;i++)box(shell,.035,.15,.018,chrome,i*.073,.29,.777);
+for(const x of [-.365,.365]){
+ const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.055,24),chrome);lamp.rotation.x=Math.PI/2;lamp.position.set(x,.34,.755);shell.add(lamp);
+ const lens=new THREE.Mesh(new THREE.CircleGeometry(.085,24),new THREE.MeshStandardMaterial({color:0xfff5d9,emissive:0xffe7a1,emissiveIntensity:.85,roughness:.18}));lens.position.set(x,.34,.787);shell.add(lens);
+ box(shell,.12,.055,.025,mat(0xffa22c,.25,0,{emissive:0x6b3100}),x,.2,.77);
+}
+box(shell,1.04,.13,.16,trim,0,.12,.82);box(shell,1.04,.12,.16,trim,0,.12,-.81);
 for(const x of [-.34,.34]){
- // Roll cage posts and roof rails.
- const post= new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.66,8),M.black);
- post.position.set(x,.62,-.18);post.rotation.z=x>0?-.18:.18;post.castShadow=true;shell.add(post);
- box(shell,.09,.12,.08,M.white,x,.42,.64);
- box(shell,.12,.13,.08,M.red,x,.35,-.69);
+ const hook=cylinder(shell,.035,.035,.12,chrome,x,.08,.9,10);hook.rotation.x=Math.PI/2;
+ box(shell,.1,.09,.17,trim,x,.48,.05);box(shell,.11,.09,.025,chrome,x*1.4,.67,.205);
+ box(shell,.08,.07,.9,trim,x*1.1,.11,-.08);
 }
-for(const x of [-.25,.25]){
- const lamp=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),mat(0xfff0c9,.25,0,{emissive:0xffd77a,emissiveIntensity:.8}));
- lamp.position.set(x,.28,.69);shell.add(lamp);
+for(const x of [-.461,.461]){
+ box(shell,.018,.28,.48,blueDark,x,.48,-.22);box(shell,.026,.025,.13,chrome,x*1.03,.56,-.36);
+ for(const z of [-.48,.04])box(shell,.025,.025,.36,trim,x,.78,z);
 }
-for(let x of [-.42,.42]){
- const side=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.82,8),M.metal);side.rotation.x=Math.PI/2;side.position.set(x,.13,0);shell.add(side);
-}
+const spare=new THREE.Group();spare.position.set(0,.46,-.68);spare.rotation.x=Math.PI/2;shell.add(spare);
+const spareTire=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.14,24),M.rubber);spareTire.rotation.x=Math.PI/2;spare.add(spareTire);
+const spareRim=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.15,16),chrome);spareRim.rotation.x=Math.PI/2;spare.add(spareRim);
+for(const x of [-.46,.46])for(const z of [-.51,.51]){const arch=new THREE.Mesh(new THREE.TorusGeometry(.31,.055,8,24,Math.PI),trim);arch.rotation.y=Math.PI/2;arch.position.set(x,.19,z);shell.add(arch);}
+for(const z of [-.48,.08])box(shell,.035,.045,.78,trim,0,.86,z);
+for(const x of [-.32,.32]){box(shell,.045,.045,.82,chrome,x,.88,-.2);const l=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),new THREE.MeshStandardMaterial({color:0xffefc7,emissive:0xffd47a,emissiveIntensity:.55}));l.position.set(x,.91,.24);shell.add(l);}
 const wheelMeshes=[];
 for(let i=0;i<4;i++){
- const w=new THREE.Group();
- const tire=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.18,24),M.rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.19,16),M.metal);rim.rotation.z=Math.PI/2;w.add(rim);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.2,12),M.black);hub.rotation.z=Math.PI/2;w.add(hub);
- // Tread blocks around the tire circumference.
- for(let n=0;n<12;n++){const a=n*Math.PI/6;const tread=box(w,.205,.045,.075,M.black,0,Math.cos(a)*.265,Math.sin(a)*.265);tread.rotation.x=a;}
+ const w=new THREE.Group();const tire=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.2,32),M.rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);
+ const sidewall=new THREE.Mesh(new THREE.TorusGeometry(.235,.018,8,28),mat(0x292e2c,.95));sidewall.rotation.y=Math.PI/2;w.add(sidewall);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.155,.155,.21,20),chrome);rim.rotation.z=Math.PI/2;w.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,16),trim);hub.rotation.z=Math.PI/2;w.add(hub);
+ for(let n=0;n<24;n++){const a=n*Math.PI/12,t=box(w,.19,.055,.09,trim,0,Math.cos(a)*.285,Math.sin(a)*.285);t.rotation.x=a;}
+ for(let n=0;n<8;n++){const a=n*Math.PI/4,t=box(w,.025,.12,.025,chrome,0,Math.cos(a)*.09,Math.sin(a)*.09);t.rotation.x=a;}
  car.add(w);wheelMeshes.push(w);
 }
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({color:0x10150e,transparent:true,opacity:.22,depthWrite:false}));
-shadow.rotation.x=-Math.PI/2;shadow.position.y=-.11;car.add(shadow);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(1.05,32),new THREE.MeshBasicMaterial({color:0x10150e,transparent:true,opacity:.25,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.11;car.add(shadow);
 
 let camMode=0,weather=0,lightsOn=false,steer=0,trip=0,fuel=100,lastX=0,lastZ=0;
 let orbitX=0,orbitY=.22,zoom=1,mouse=false,lastMouse=[0,0];
@@ -172,7 +190,7 @@ document.querySelectorAll('.touchbtn').forEach(el=>{const k=el.dataset.key;el.ad
 function toast(t){const el=$('#toast');if(!el)return;el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1700);}
 function cycleCam(){camMode=(camMode+1)%3;$('#cam').textContent='CAM · '+['CHASE','LOW','HOOD'][camMode];}
 function toggleLights(){lightsOn=!lightsOn;$('#lights').textContent='LIGHTS · '+(lightsOn?'ON':'OFF');}
-function recover(){chassis.position.set(0,1.4,0);chassis.quaternion.set(0,0,0,1);chassis.velocity.set(0,0,0);chassis.angularVelocity.set(0,0,0);chassis.wakeUp();toast('Buggy reset to the start');}
+function recover(){chassis.position.set(0,1.4,0);chassis.quaternion.set(0,0,0,1);chassis.velocity.set(0,0,0);chassis.angularVelocity.set(0,0,0);chassis.wakeUp();toast('Jeep recovered to the trail');}
 $('#cam').onclick=cycleCam;$('#lights').onclick=toggleLights;$('#reset').onclick=recover;
 $('#weather').onclick=()=>{weather=(weather+1)%3;const colors=[0x9bb8c2,0x84949a,0x596c79];scene.background.setHex(colors[weather]);scene.fog.color.setHex(colors[weather]);sun.intensity=[3.1,1.7,.8][weather];$('#weather').textContent='WEATHER · '+['CLEAR','CLOUDY','DUSK'][weather];toast('Weather changed');};
 $('#settingsbtn').onclick=()=>$('#settings').style.display=$('#settings').style.display==='block'?'none':'block';
@@ -238,7 +256,7 @@ async function boot(){
  try{
   for(let i=0;i<=10;i++){if($('#progress'))$('#progress').style.width=(i*10)+'%';if($('#loadmsg'))$('#loadmsg').textContent=['Preparing the mini buggy…','Building the dirt circuit…','Planting the rainforest…','Adding rocks and barriers…','Assembling the roll cage…','Fitting chunky tires…','Tuning the suspension…','Lighting the course…','Checking the controls…','Starting the engine…','Ready to race!'][i];await new Promise(r=>setTimeout(r,65));}
   if(loading){loading.style.opacity=0;setTimeout(()=>loading.remove(),600);}
-  toast('WASD / arrow keys to drive · C camera · R reset');requestAnimationFrame(animate);
+  toast('Mini Jeep ready · WASD / arrows to drive · C camera · R reset');requestAnimationFrame(animate);
  }catch(e){console.error(e);if($('#loadmsg'))$('#loadmsg').textContent='Could not start: '+e.message;}
 }
 boot();
