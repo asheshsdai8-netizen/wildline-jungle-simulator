@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MINI JUNGLE RALLY — 8K Visual Demo</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08130f;color:#eef4e9}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.veil{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,12,9,.65),transparent 22%,transparent 72%,rgba(2,10,7,.72))}.top{position:fixed;top:22px;left:26px;right:26px;display:flex;justify-content:space-between;align-items:flex-start;gap:18px;pointer-events:none}.brand{letter-spacing:.22em;font-size:11px;font-weight:800;color:#d3e5cb}.brand b{display:block;font-size:21px;letter-spacing:.12em;color:white;margin-top:5px}.pill,.panel{background:rgba(7,20,15,.72);border:1px solid rgba(215,235,207,.18);backdrop-filter:blur(14px);border-radius:13px}.pill{padding:10px 14px;font-size:11px;letter-spacing:.12em;color:#d9e9d0}.stats{position:fixed;left:26px;bottom:25px;display:flex;gap:10px}.stat{min-width:100px;padding:12px 15px}.stat small{display:block;color:#9db29b;font-size:9px;letter-spacing:.17em}.stat strong{display:block;font-size:21px;margin-top:5px}.controls{position:fixed;right:25px;bottom:24px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:480px}.btn{pointer-events:auto;border:1px solid rgba(223,241,213,.25);border-radius:9px;background:rgba(10,25,18,.84);color:#eff7e9;padding:11px 14px;font-weight:700;font-size:10px;letter-spacing:.1em;cursor:pointer}.btn:hover{background:#355d3b}.btn.primary{background:#d5e7c8;color:#102014;border-color:#d5e7c8}.hint{position:fixed;left:50%;bottom:105px;transform:translateX(-50%);font-size:10px;letter-spacing:.1em;color:#d9e6d3;background:#07150fc9;padding:9px 14px;border-radius:8px;white-space:nowrap}.cross{position:fixed;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);opacity:.55;pointer-events:none}.cross:before,.cross:after{content:"";position:absolute;background:#eff9e7}.cross:before{width:1px;height:24px;left:12px}.cross:after{height:1px;width:24px;top:12px}.loading{position:fixed;inset:0;display:grid;place-items:center;background:#08130f;z-index:5;transition:opacity .8s}.loadbox{text-align:center;letter-spacing:.18em;font-size:11px}.bar{height:3px;width:210px;background:#26382b;margin:17px auto;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#c5e0b2;transition:width .3s}@media(max-width:700px){.top{top:12px;left:12px;right:12px}.brand b{font-size:15px}.stats{left:12px;bottom:12px;gap:5px}.stat{min-width:72px;padding:8px}.stat strong{font-size:16px}.controls{right:12px;bottom:88px;max-width:220px}.btn{padding:9px;font-size:9px}.hint{bottom:66px;font-size:8px}}
+</style>
+</head>
+<body>
+<div id="scene"></div><div class="veil"></div>
+<div class="loading" id="loading"><div class="loadbox">WILDLIFE SYSTEMS · INITIALIZING<div class="bar"><i id="progress"></i></div><span id="loadtext">BUILDING RAINFOREST CANOPY</span></div></div>
+<div class="top"><div class="brand">WILDLIFE SYSTEMS<b>MINI JUNGLE RALLY</b><span style="display:block;margin-top:6px;color:#9fb59c;font-size:9px">AMAZON RAINFOREST · RC FIELD TEST</span></div><div class="pill" id="weather">LIVE ENVIRONMENT · GOLDEN HUMIDITY</div></div>
+<div class="cross"></div>
+<div class="stats"><div class="panel stat"><small>VELOCITY</small><strong><span id="speed">0</span><small style="display:inline"> KM/H</small></strong></div><div class="panel stat"><small>GEAR</small><strong id="gear">N</strong></div><div class="panel stat"><small>LAP</small><strong id="lap">01</strong></div></div>
+<div class="hint">WASD / ARROWS DRIVE · SPACE HANDBRAKE · C CAMERA · R RESET</div>
+<div class="controls"><button class="btn" id="camera">CAMERA · CHASE</button><button class="btn" id="weatherBtn">WEATHER · CYCLE</button><button class="btn" id="reset">RESET CAR</button><button class="btn primary" id="capture">8K SCREENSHOT · 7680×4320</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+const root=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb9a9);scene.fog=new THREE.FogExp2(0x9eb9a9,.0058);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcdebd5,0x263c29,2.0));
+const sun=new THREE.DirectionalLight(0xffe4b7,3.2);sun.position.set(-75,110,65);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-115;sun.shadow.camera.right=115;sun.shadow.camera.top=115;sun.shadow.camera.bottom=-115;sun.shadow.bias=-.0002;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x83b9a2,.8);fill.position.set(80,35,-70);scene.add(fill);
+const mat=(c,r=1,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const leaf=[mat(0x153c29),mat(0x205234),mat(0x2b613b),mat(0x3d7043),mat(0x17482f)],bark=mat(0x503724),rockmat=[mat(0x586153),mat(0x737765),mat(0x424c42)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
+function noise(x,z){let ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return THREE.MathUtils.lerp(THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),u),THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),u),v)}
+function height(x,z){return .7*Math.sin(x*.043)*Math.cos(z*.05)+.35*Math.sin(z*.105+x*.03)+.3*(noise(x*.12,z*.12)-.5)}
+const ground=(x,z)=>height(x,z);
+const N=190,S=230,pos=[],col=[],idx=[];
+for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){let px=(x/N-.5)*S,pz=(z/N-.5)*S;pos.push(px,height(px,pz),pz);let n=noise(px*.2,pz*.2),q=noise(px*.05+8,pz*.05),c=new THREE.Color().setRGB(.105+n*.08,.17+q*.13,.095+n*.035);col.push(c.r,c.g,c.b)}
+for(let z=0;z<N;z++)for(let x=0;x<N;x++){let a=z*(N+1)+x,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d)}
+const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));tg.setIndex(idx);tg.computeVertexNormals();let terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+// The compacted-earth rally loop.
+const pts=[[-48,-34],[-25,-48],[6,-49],[35,-38],[50,-17],[43,8],[55,29],[34,46],[4,43],[-22,51],[-47,34],[-53,9],[-38,-7],[-50,-21]];
+const track=new THREE.CatmullRomCurve3(pts.map(([x,z])=>new THREE.Vector3(x,ground(x,z)+.18,z)),true,'catmullrom',.24);
+const roadPos=[],roadUv=[],roadIdx=[],steps=620,half=3.25;
+for(let i=0;i<=steps;i++){let t=i/steps,p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize();for(let s of [-1,1]){let x=p.x+n.x*half*s,z=p.z+n.z*half*s;roadPos.push(x,ground(x,z)+.22,z);roadUv.push(t*48,(s+1)*.5)}}
+for(let i=0;i<steps;i++){let a=i*2;roadIdx.push(a,a+1,a+2,a+1,a+3,a+2)}
+const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(roadPos,3));rg.setAttribute('uv',new THREE.Float32BufferAttribute(roadUv,2));rg.setIndex(roadIdx);rg.computeVertexNormals();
+const roadmat=mat(0x574332,.97);const road=new THREE.Mesh(rg,new THREE.MeshStandardMaterial({color:0xc1ad8e,roughness:1,side:THREE.DoubleSide}));road.receiveShadow=true;scene.add(road);
+const edgeMat=mat(0x80674a);for(let side of [-1,1]){let line=[];for(let i=0;i<=steps;i+=2){let p=track.getPointAt(i/steps),d=track.getTangentAt(i/steps),n=new THREE.Vector3(-d.z,0,d.x).normalize(),x=p.x+n.x*(half+.18)*side,z=p.z+n.z*(half+.18)*side;line.push(new THREE.Vector3(x,ground(x,z)+.25,z))}let tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),500,.13,7,false),edgeMat);scene.add(tube)}
+// Trackside logs and timber bridge details.
+for(let i=0;i<190;i++){let t=i/190,p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize();for(let side of [-1,1])if(i%3!==1){let x=p.x+n.x*(half+.55)*side,z=p.z+n.z*(half+.55)*side,o=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,.86,8),bark);o.position.set(x,ground(x,z)+.24,z);o.rotation.z=Math.PI/2;o.rotation.y=Math.atan2(d.x,d.z);o.castShadow=true;scene.add(o)}}
+const collisionObstacles=[];
+function tree(x,z,s=1){collisionObstacles.push({x,z,r:.48*s});let g=new THREE.Group();g.position.set(x,ground(x,z),z);let h=(5+Math.random()*5)*s,tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,1,9,3),bark);tr.scale.set(s,h,s);tr.position.y=h*.48;tr.castShadow=true;g.add(tr);for(let k=0;k<5;k++){let a=k*Math.PI*2/5,r=new THREE.Mesh(new THREE.ConeGeometry(.22*s,h*.22,5),bark);r.position.set(Math.cos(a)*.4*s,.18*s,Math.sin(a)*.4*s);r.rotation.z=-Math.cos(a)*.55;r.rotation.x=Math.sin(a)*.55;g.add(r)}for(let k=0;k<8;k++){let a=k*2.4,r=(1.1+Math.random()*.8)*s,c=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),leaf[Math.floor(Math.random()*leaf.length)]);c.scale.set(r*1.25,(1.1+Math.random()*.8)*s,r);c.position.set(Math.cos(a)*r*.48,h+(Math.random()-.2)*1.5*s,Math.sin(a)*r*.48);c.castShadow=true;g.add(c)}scene.add(g)}
+for(let i=0;i<620;i++){let x=(Math.random()-.5)*218,z=(Math.random()-.5)*218,near=1e3;for(let j=0;j<50;j++){let p=track.getPointAt(j/50);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>8.5)tree(x,z,.7+Math.random()*.9)}
+function palm(x,z,s){let g=new THREE.Group();g.position.set(x,ground(x,z),z);let stem=new THREE.Mesh(new THREE.CylinderGeometry(.11*s,.2*s,5.6*s,9),bark);stem.position.y=2.8*s;stem.rotation.z=-.08;g.add(stem);for(let i=0;i<9;i++){let a=i*Math.PI*2/9,f=new THREE.Group();f.position.set(0,5.35*s,0);f.rotation.y=a;let axis=new THREE.Mesh(new THREE.CylinderGeometry(.025*s,.04*s,3.6*s,5),leaf[2]);axis.rotation.x=Math.PI/2;axis.position.z=1.5*s;f.add(axis);for(let j=0;j<12;j++)for(let side of [-1,1]){let t=j/12,l=(.72*(1-t)+.18)*s,o=new THREE.Mesh(new THREE.ConeGeometry(.065*s,l,4),leaf[2]);o.position.set(side*l*.42,Math.sin(t*Math.PI)*.3*s,1.1*s+t*2.3*s);o.rotation.z=side*-.8;f.add(o)}g.add(f)}scene.add(g)}
+for(let i=0;i<80;i++){let x=(Math.random()-.5)*190,z=(Math.random()-.5)*190,near=1e3;for(let j=0;j<30;j++){let p=track.getPointAt(j/30);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>11)palm(x,z,.65+Math.random()*.55)}
+function plant(x,z,s){let g=new THREE.Group();g.position.set(x,ground(x,z),z);for(let i=0;i<7;i++){let a=i*2.4,l=(.6+Math.random()*.6)*s,o=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),leaf[i%5]);o.scale.set(.16*s,.045*s,l);o.position.set(Math.cos(a)*l*.6,.22*s,Math.sin(a)*l*.6);o.rotation.y=-a;g.add(o)}scene.add(g)}
+for(let i=0;i<2200;i++){let x=(Math.random()-.5)*220,z=(Math.random()-.5)*220,near=1e3;for(let j=0;j<35;j++){let p=track.getPointAt(j/35);near=Math.min(near,Math.hypot(x-p.x,z-p.z))}if(near>4.5)plant(x,z,.55+Math.random()*1.2)}
+for(let i=0;i<300;i++){let t=Math.random(),p=track.getPointAt(t),d=track.getTangentAt(t),n=new THREE.Vector3(-d.z,0,d.x).normalize(),o=(Math.random()>.5?1:-1)*(4.5+Math.random()*8),x=p.x+n.x*o,z=p.z+n.z*o,r=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*1.2,1),rockmat[i%3]);r.position.set(x,ground(x,z)+.1,z);r.scale.set(1+Math.random(),.5+Math.random()*.8,1+Math.random());collisionObstacles.push({x,z,r:.72*Math.max(r.scale.x,r.scale.z)});r.rotation.set(Math.random(),Math.random()*3,Math.random()*.3);r.castShadow=true;r.receiveShadow=true;scene.add(r)}
+// Creek and two rustic bridges.
+const creekPts=[[-98,24],[-70,16],[-53,3],[-29,-2],[-10,6],[7,19],[29,15],[49,5],[74,-8],[98,-13]].map(([x,z])=>new THREE.Vector3(x,ground(x,z)+.02,z));
+let creek=new THREE.CatmullRomCurve3(creekPts);let water=new THREE.Mesh(new THREE.TubeGeometry(creek,210,1.05,12,false),new THREE.MeshPhysicalMaterial({color:0x478e86,roughness:.16,metalness:.1,transparent:true,opacity:.8,clearcoat:1}));water.position.y=.02;scene.add(water);
+for(let t of [.18,.66]){let p=track.getPointAt(t),d=track.getTangentAt(t),g=new THREE.Group();g.position.set(p.x,ground(p.x,p.z)+.42,p.z);g.rotation.y=Math.atan2(d.x,d.z);for(let i=0;i<14;i++){let b=new THREE.Mesh(new THREE.BoxGeometry(6.8,.16,.36),mat(i%2?0x79573a:0x5d422e));b.position.z=(i-6.5)*.37;b.castShadow=true;g.add(b)}scene.add(g)}
+// Mist cards at multiple depths.
+for(let i=0;i<18;i++){let m=new THREE.Mesh(new THREE.PlaneGeometry(45,8),new THREE.MeshBasicMaterial({color:0xd7e9da,transparent:true,opacity:.035,depthWrite:false,side:THREE.DoubleSide}));m.position.set((Math.random()-.5)*160,5+Math.random()*10,(Math.random()-.5)*160);m.rotation.y=Math.random()*Math.PI;scene.add(m)}
+// Detailed miniature 4WD rally truck with independent free-roam vehicle dynamics.
+const car=new THREE.Group();scene.add(car);const chassis=new THREE.Group();car.add(chassis);
+const blue=mat(0x0874c5,.2,.38),blueDark=mat(0x064a80,.26,.32),black=mat(0x101719,.72),rubber=mat(0x111313,.98),rubberSide=mat(0x242827,.95),chrome=mat(0xb9c8c8,.22,.8),glass=new THREE.MeshPhysicalMaterial({color:0x102b39,roughness:.12,metalness:.25,clearcoat:1,transparent:true,opacity:.88}),lamp=new THREE.MeshStandardMaterial({color:0xfff0c7,emissive:0xffd77b,emissiveIntensity:1.5}),redLamp=new THREE.MeshStandardMaterial({color:0xff3322,emissive:0x9d1208,emissiveIntensity:1.1}),rubberTread=mat(0x292d2b,.96),seatmat=mat(0x202a2c,.9);
+function box(parent,w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,rt,rb,h,m,x,y,z,seg=16){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+box(chassis,1.12,.22,1.95,black,0,.29,0);
+box(chassis,1.08,.34,1.35,blue,0,.52,.05);
+box(chassis,1.0,.46,.88,blueDark,0,.79,-.22);
+box(chassis,.96,.37,.045,glass,0,.81,.235);
+box(chassis,.94,.34,.045,glass,0,.8,-.68);
+let roof=box(chassis,1.0,.11,.88,blue,0,1.02,-.22);
+for(let x of [-.49,.49]){let pillar=box(chassis,.065,.42,.075,blue,x,.81,.18);pillar.rotation.x=-.18;let rear=box(chassis,.065,.4,.075,blue,x,.79,-.62);rear.rotation.x=.18}
+box(chassis,.91,.07,.62,blue,0,.99,-.22);
+box(chassis,1.18,.13,.2,black,0,.19,1.0);box(chassis,1.18,.13,.2,black,0,.19,-1.02);
+box(chassis,.74,.16,.055,black,0,.49,1.005);
+for(let i=-3;i<=3;i++)box(chassis,.045,.13,.018,chrome,i*.09,.49,1.04);
+for(let x of [-.4,.4]){let h=new THREE.Mesh(new THREE.BoxGeometry(.22,.13,.035),lamp);h.position.set(x,.66,1.005);chassis.add(h);let tail=new THREE.Mesh(new THREE.BoxGeometry(.19,.11,.035),redLamp);tail.position.set(x,.52,-.91);chassis.add(tail)}
+// Cabin details, mirrors, roll cage, roof rack and recovery hardware.
+for(let x of [-.56,.56]){let mirror=box(chassis,.16,.09,.13,black,x,.77,.18);mirror.rotation.y=x*.3;box(chassis,.035,.28,.035,blueDark,x,.86,.05);box(chassis,.055,.22,.045,chrome,x,.86,-.55)}
+for(let x of [-.4,.4]){let seat=box(chassis,.28,.28,.3,seatmat,x,.58,-.28);seat.rotation.x=-.12}
+for(let x of [-.43,.43]){cyl(chassis,.025,.025,.94,black,x,1.12,-.2,8)}
+for(let z of [-.55,.25]){box(chassis,1.02,.055,.07,black,0,1.13,z)}
+for(let x of [-.42,-.21,0,.21,.42])box(chassis,.025,.07,.025,chrome,x,1.18,-.22);
+box(chassis,.82,.06,.08,black,0,.36,-1.08);
+for(let x of [-.38,.38]){let hook=cyl(chassis,.045,.045,.12,chrome,x,.2,1.11,10);hook.rotation.x=Math.PI/2}
+const wheelUnits=[];
+for(let x of [-.57,.57])for(let z of [-.68,.68]){
+ const steerPivot=new THREE.Group();steerPivot.position.set(x,.27,z);car.add(steerPivot);
+ const wheel=new THREE.Group();steerPivot.add(wheel);
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.22,32,1),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+ const sidewall=new THREE.Mesh(new THREE.CylinderGeometry(.225,.225,.226,32),rubberSide);sidewall.rotation.z=Math.PI/2;wheel.add(sidewall);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.235,24),chrome);rim.rotation.z=Math.PI/2;wheel.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.24,16),black);hub.rotation.z=Math.PI/2;wheel.add(hub);
+ for(let n=0;n<10;n++){let a=n*Math.PI*2/10,sp=box(wheel,.028,.15,.035,black,0,Math.cos(a)*.095,Math.sin(a)*.095);sp.rotation.x=a}
+ // Chunky all-terrain tread blocks around the tire circumference.
+ for(let n=0;n<24;n++){let a=n*Math.PI*2/24;let tread=box(wheel,.235,.065,.075,rubberTread,0,Math.cos(a)*.285,Math.sin(a)*.285);tread.rotation.x=a}
+ wheelUnits.push({steerPivot,wheel,front:z>0,x,z,baseY:.27});
+ // visible suspension spring and shock absorber
+ let shock=cyl(car,.035,.035,.42,chrome,x*.72,.37,z*.8,10);shock.rotation.z=x>0?-.28:.28;
+}
+const spare=new THREE.Group();spare.position.set(0,.62,-1.12);spare.rotation.x=Math.PI/2;chassis.add(spare);
+let spareTire=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.13,24),rubber);spareTire.rotation.z=Math.PI/2;spare.add(spareTire);
+box(chassis,.16,.07,.18,chrome,0,.18,-1.14);
+// A small antenna and flexible whip.
+cyl(chassis,.018,.018,.5,black,.42,1.1,-.55,8).rotation.z=-.16;
+const dustGeo=new THREE.BufferGeometry(),dustCount=70,dustPositions=new Float32Array(dustCount*3),dustLife=new Float32Array(dustCount);dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0x9a7652,size:.22,transparent:true,opacity:.38,depthWrite:false}));scene.add(dust);
+let dustCursor=0,dustClock=0;
+const keys={};let speed=0,sideSpeed=0,steer=0,yaw=0,camMode=0,weather=0,lap=1,offroad=false;
+const initial=track.getPointAt(.015),initialTan=track.getTangentAt(.015);car.position.set(initial.x,ground(initial.x,initial.z)+.32,initial.z);yaw=Math.atan2(initialTan.x,initialTan.z);car.rotation.y=yaw;
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyC')cycleCam();if(e.code==='KeyR')resetCar()});
+addEventListener('keyup',e=>keys[e.code]=false);
+function resetCar(){car.position.set(initial.x,ground(initial.x,initial.z)+.32,initial.z);yaw=Math.atan2(initialTan.x,initialTan.z);car.rotation.set(0,yaw,0);speed=0;sideSpeed=0;steer=0}
+function cycleCam(){camMode=(camMode+1)%3;document.querySelector('#camera').textContent='CAMERA · '+['CHASE','LOW','OVERHEAD'][camMode]}
+document.querySelector('#camera').onclick=cycleCam;document.querySelector('#reset').onclick=resetCar;
+document.querySelector('#weatherBtn').onclick=()=>{weather=(weather+1)%3;let a=[{sky:0x9eb9a9,sun:3.2,fog:0x9eb9a9,label:'GOLDEN HUMIDITY'},{sky:0x82958f,sun:1.65,fog:0x82958f,label:'OVERCAST CANOPY'},{sky:0x263d3b,sun:.7,fog:0x263d3b,label:'TROPICAL DUSK'}][weather];scene.background.setHex(a.sky);scene.fog.color.setHex(a.fog);sun.intensity=a.sun;document.querySelector('#weather').textContent='LIVE ENVIRONMENT · '+a.label};
+function nearestTrackDistance(x,z){let best=1e6;for(let i=0;i<90;i++){let p=track.getPointAt(i/90);let d=Math.hypot(x-p.x,z-p.z);if(d<best)best=d}return best}
+function emitDust(){let i=dustCursor++%dustCount;dustPositions[i*3]=car.position.x+(Math.random()-.5)*.7;dustPositions[i*3+1]=car.position.y+.1;dustPositions[i*3+2]=car.position.z-.5;dustLife[i]=1;dustGeo.attributes.position.needsUpdate=true}
+function updateCar(dt){
+ const throttle=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight,hand=keys.Space;
+ const distance=nearestTrackDistance(car.position.x,car.position.z);offroad=distance>4.2;
+ const grip=offroad?2.0:5.8;
+ const maxSpeed=offroad?13:21;
+ // RC motor torque, braking and rolling resistance.
+ if(throttle)speed+=13.5*dt;
+ if(brake){if(speed>0)speed=Math.max(0,speed-23*dt);else speed-=8*dt}
+ if(!throttle&&!brake)speed*=Math.exp(-.48*dt);
+ speed=clamp(speed,-7,maxSpeed);
+ const steerInput=(left?1:0)-(right?1:0);
+ steer+=(steerInput-steer)*Math.min(1,dt*7.5);
+ const steerAuthority=clamp(Math.abs(speed)/2.2,0,1);
+ yaw+=steer*steerAuthority*(speed>=0?1:-1)*(hand?1.05:.82)*dt;
+ const fx=Math.sin(yaw),fz=Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+ // Lateral tire force: reduced grip on loose jungle soil and while handbraking.
+ sideSpeed*=Math.exp(-(hand?1.15:grip)*dt);
+ if(hand&&Math.abs(speed)>2)sideSpeed+=steer*speed*.16*dt;
+ const vx=fx*speed+rx*sideSpeed,vz=fz*speed+rz*sideSpeed;
+ car.position.x+=vx*dt;car.position.z+=vz*dt;
+ // Push the RC truck away from tree trunks and boulders, damping hard impacts.
+ for(const o of collisionObstacles){let dx=car.position.x-o.x,dz=car.position.z-o.z,dist=Math.hypot(dx,dz),minDist=o.r+.72;if(dist<minDist&&dist>.0001){let nx=dx/dist,nz=dz/dist,overlap=minDist-dist;car.position.x+=nx*overlap;car.position.z+=nz*overlap;let vn=vx*nx+vz*nz;if(vn<0){speed*=.48;sideSpeed*=.35;}}}
+ car.position.x=clamp(car.position.x,-108,108);car.position.z=clamp(car.position.z,-108,108);
+ const gy=ground(car.position.x,car.position.z);
+ const rough=Math.sin((car.position.x+car.position.z)*2.4)*.018*Math.min(1,Math.abs(speed)/5);
+ car.position.y+=(gy+.32+rough-car.position.y)*Math.min(1,dt*12);
+ car.rotation.y=yaw;
+ // Independent corner-height samples compress each wheel over uneven ground.
+ let cornerHeights=[];
+ wheelUnits.forEach(({steerPivot,wheel,front,x,z})=>{wheel.rotation.x-=speed*dt/.29;steerPivot.rotation.y=front?steer*.48:0;let wx=car.position.x+Math.cos(yaw)*x+Math.sin(yaw)*z,wz=car.position.z-Math.sin(yaw)*x+Math.cos(yaw)*z,wh=ground(wx,wz),compression=clamp((wh-gy)*.72,-.13,.16);wheel.position.y=-compression;cornerHeights.push({x,z,h:wh})});
+ const leftH=(cornerHeights[0].h+cornerHeights[2].h)*.5,rightH=(cornerHeights[1].h+cornerHeights[3].h)*.5,frontH=(cornerHeights[2].h+cornerHeights[3].h)*.5,rearH=(cornerHeights[0].h+cornerHeights[1].h)*.5;
+ const terrainRoll=clamp((leftH-rightH)*.42,-.16,.16),terrainPitch=clamp((rearH-frontH)*.34,-.13,.13);
+ chassis.rotation.z=THREE.MathUtils.damp(chassis.rotation.z,-steer*.12*steerAuthority+terrainRoll,6,dt);
+ chassis.rotation.x=THREE.MathUtils.damp(chassis.rotation.x,clamp(-speed*.006+terrainPitch,-.2,.2),5,dt);
+ if(offroad&&Math.abs(speed)>5){dustClock+=dt;if(dustClock>.045){emitDust();dustClock=0}}
+ for(let i=0;i<dustCount;i++){if(dustLife[i]>0){dustLife[i]-=dt*1.3;dustPositions[i*3+1]+=.35*dt;dustPositions[i*3]+=(-Math.sin(yaw))*dt*.8;dustPositions[i*3+2]+=(-Math.cos(yaw))*dt*.8}}
+ dustGeo.attributes.position.needsUpdate=true;
+ document.querySelector('#speed').textContent=Math.round(Math.abs(speed)*3.6);
+ document.querySelector('#gear').textContent=speed<-.3?'R':Math.abs(speed)<.4?'N':'D';
+ document.querySelector('#lap').textContent=offroad?'OFF':'01';
+}
+let orbit=0,zoom=1,drag=false,last=[0,0];renderer.domElement.addEventListener('pointerdown',e=>{drag=true;last=[e.clientX,e.clientY]});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(drag){orbit-=(e.clientX-last[0])*.004;zoom=clamp(zoom+(e.clientY-last[1])*.003,.25,1.2);last=[e.clientX,e.clientY]}});addEventListener('wheel',e=>zoom=clamp(zoom-e.deltaY*.001,.55,1.7),{passive:true});
+function placeCamera(){let p=car.position,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));if(camMode===2){camera.position.set(p.x,48,p.z+.1);camera.lookAt(p.x,0,p.z);return}let dist=(camMode===1?5.5:10)*zoom;let offset=forward.clone().multiplyScalar(-dist).applyAxisAngle(new THREE.Vector3(0,1,0),orbit);camera.position.lerp(new THREE.Vector3(p.x+offset.x,p.y+(camMode===1?2.1:5.3)*zoom,p.z+offset.z),.13);camera.lookAt(p.x,p.y+.4,p.z)}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.035);updateCar(dt);placeCamera();renderer.render(scene,camera)}animate();
+document.querySelector('#capture').onclick=()=>{let oldW=innerWidth,oldH=innerHeight,oldPR=renderer.getPixelRatio(),btn=document.querySelector('#capture');btn.textContent='RENDERING 8K…';btn.disabled=true;try{renderer.setPixelRatio(1);renderer.setSize(7680,4320,false);camera.aspect=16/9;camera.updateProjectionMatrix();placeCamera();renderer.render(scene,camera);let a=document.createElement('a');a.download='mini-jungle-rally-8k.png';a.href=renderer.domElement.toDataURL('image/png');a.click()}catch(e){alert('8K capture could not be completed. Try closing other GPU-heavy tabs or use a lower display resolution.')}finally{renderer.setSize(oldW,oldH,false);renderer.setPixelRatio(oldPR);camera.aspect=oldW/oldH;camera.updateProjectionMatrix();btn.textContent='8K SCREENSHOT · 7680×4320';btn.disabled=false}};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let n=0;const timer=setInterval(()=>{n++;document.querySelector('#progress').style.width=(n/8*100)+'%';document.querySelector('#loadtext').textContent=['BUILDING RAINFOREST CANOPY','SCULPTING THE RALLY CIRCUIT','GROWING TROPICAL VEGETATION','ADDING ROCKS AND WATER','ASSEMBLING RC RALLY TRUCK','LIGHTING THE CANOPY','TUNING CAMERA SYSTEMS','ENVIRONMENT READY'][Math.min(n-1,7)];if(n===8){clearInterval(timer);let l=document.querySelector('#loading');l.style.opacity=0;setTimeout(()=>l.remove(),850)}},180);
+</script>
+</body></html>
